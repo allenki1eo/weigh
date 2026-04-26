@@ -1,4 +1,5 @@
 """WeighMaster Pro — entry point."""
+import os
 import sys
 import logging
 from pathlib import Path
@@ -25,7 +26,8 @@ def setup_logging() -> None:
 
 
 def load_fonts(app: QApplication) -> None:
-    fonts_dir = Path(__file__).parent / "assets" / "fonts"
+    from weighmaster.utils.resource_path import resource_path
+    fonts_dir = resource_path("weighmaster", "assets", "fonts")
     if fonts_dir.exists():
         for font_file in fonts_dir.glob("*.ttf"):
             QFontDatabase.addApplicationFont(str(font_file))
@@ -92,12 +94,14 @@ def main() -> None:
         from weighmaster.database.models import Company
         with get_session() as session:
             co = session.query(Company).first()
+        # COM_PORT env var overrides the database setting (useful for one-off tests)
+        port_override = os.getenv("COM_PORT", "")
         scale = ScaleReader(
-            port=co.com_port or "COM3",
-            baud_rate=co.baud_rate or 9600,
-            data_bits=co.data_bits or 8,
-            parity=co.parity or "E",
-            stop_bits=co.stop_bits or 1,
+            port=port_override or (co.com_port if co else "COM3") or "COM3",
+            baud_rate=(co.baud_rate if co else 9600) or 9600,
+            data_bits=(co.data_bits if co else 8) or 8,
+            parity=(co.parity if co else "E") or "E",
+            stop_bits=(co.stop_bits if co else 1) or 1,
         )
 
     scale.weight_updated.connect(window.on_weight_updated)

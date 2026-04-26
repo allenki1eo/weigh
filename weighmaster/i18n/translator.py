@@ -11,8 +11,16 @@ _LANG = "en"
 _STRINGS: dict[str, dict[str, str]] = {}
 
 
+def _i18n_dir() -> Path:
+    """Return the i18n directory — works in normal Python and PyInstaller bundles."""
+    import sys
+    if getattr(sys, "frozen", False) and hasattr(sys, "_MEIPASS"):
+        return Path(sys._MEIPASS) / "weighmaster" / "i18n"
+    return Path(__file__).parent
+
+
 def _load() -> None:
-    base = Path(__file__).parent
+    base = _i18n_dir()
     for lang in ("en", "sw"):
         path = base / f"{lang}.json"
         try:
